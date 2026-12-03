@@ -108,19 +108,21 @@
   const css = getComputedStyle(document.documentElement);
   const color = (name) => css.getPropertyValue(name).trim();
   const C = {
-    canvas: color('--canvas'),
-    bg: color('--bg'),
-    text: color('--text'),
+    plate: color('--plate'),
+    paper: color('--paper'),
+    ink: color('--ink'),
     muted: color('--muted'),
     dim: color('--dim'),
-    accent: color('--accent'),
-    red: color('--red'),
-    amber: color('--amber'),
-    violet: color('--violet'),
-    grid: 'rgba(120, 140, 200, 0.12)',
-    gridStrong: 'rgba(150, 170, 230, 0.3)',
+    approx: color('--approx'),
+    ideal: color('--ideal'),
+    gibbs: color('--gibbs'),
+    comp: color('--comp'),
+    grid: color('--grid'),
+    gridStrong: color('--grid-strong'),
   };
-  const FONT = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
+  const FONT = `12px ${SERIF}`;
+  const FONT_ITALIC = `italic 13px ${SERIF}`;
 
   /* ------------------------------------------------------------------ */
   /* State                                                               */
@@ -198,7 +200,7 @@
     const g = canvas.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
-    g.fillStyle = C.canvas;
+    g.fillStyle = C.plate;
     g.fillRect(0, 0, w, h);
     return { g, w, h };
   }
@@ -227,16 +229,16 @@
 
   function drawPlot(m) {
     const { g, w, h } = fit(plotCanvas);
-    const L = 48, R = 16, T = 16, B = 32;
+    const L = 58, R = 18, T = 18, B = 46;
     const pw = w - L - R;
     const ph = h - T - B;
     const px = (x) => L + ((x + PI) / (2 * PI)) * pw;
     const py = (y) => T + ph * (0.5 - y / (2 * Y_LIMIT));
 
-    // grid + tick labels
+    // grid, ticks, axis titles
     g.lineWidth = 1;
     g.font = FONT;
-    g.fillStyle = C.dim;
+    g.fillStyle = C.muted;
 
     g.textAlign = 'center';
     g.textBaseline = 'alphabetic';
@@ -245,7 +247,7 @@
       const X = crisp(px((k * PI) / 2));
       g.strokeStyle = k === 0 ? C.gridStrong : C.grid;
       line(g, X, T, X, T + ph);
-      g.fillText(xLabels[k + 2], X, T + ph + 18);
+      g.fillText(xLabels[k + 2], X, T + ph + 17);
     }
 
     g.textAlign = 'right';
@@ -257,7 +259,21 @@
       g.fillText(y > 0 ? '+1' : y < 0 ? '−1' : '0', L - 8, Y);
     }
 
-    // everything curve-like is clipped to the plot area
+    g.font = FONT_ITALIC;
+    g.textAlign = 'center';
+    g.textBaseline = 'alphabetic';
+    g.fillText('x (radians)', L + pw / 2, h - 8);
+    g.save();
+    g.translate(15, T + ph / 2);
+    g.rotate(-PI / 2);
+    g.fillText('f(x)', 0, 0);
+    g.restore();
+
+    // plate frame
+    g.strokeStyle = C.gridStrong;
+    g.strokeRect(crisp(L), crisp(T), Math.round(pw), Math.round(ph));
+
+    // everything curve-like is clipped to the plotting area
     g.save();
     g.beginPath();
     g.rect(L, T, pw, ph);
@@ -267,9 +283,9 @@
     if (state.components) {
       m.active.slice(0, COMPONENTS_SHOWN).forEach((n, idx) => {
         const c = m.wave.coeff(n);
-        g.strokeStyle = C.violet;
-        g.globalAlpha = 0.55 - idx * 0.1;
-        g.lineWidth = 1.3;
+        g.strokeStyle = C.comp;
+        g.globalAlpha = 0.9 - idx * 0.15;
+        g.lineWidth = 1;
         g.beginPath();
         for (let i = 0; i < xs.length; i++) {
           const X = px(xs[i]);
@@ -284,60 +300,59 @@
     // Gibbs peak guides
     const showPeak = m.overshoot !== null && m.overshoot > 0.004;
     if (showPeak) {
-      g.strokeStyle = C.amber;
-      g.globalAlpha = 0.55;
+      g.strokeStyle = C.gibbs;
+      g.globalAlpha = 0.6;
       g.lineWidth = 1;
-      g.setLineDash([2, 4]);
-      for (const sgn of [1, -1]) line(g, L, crisp(py(sgn * m.peak)), L + pw, crisp(py(sgn * m.peak)));
+      g.setLineDash([2, 3]);
+      for (const sgn of [1, -1]) {
+        const Y = crisp(py(sgn * m.peak));
+        line(g, L, Y, L + pw, Y);
+      }
       g.setLineDash([]);
       g.globalAlpha = 1;
     }
 
-    // ideal waveform: dashed segments + faint vertical jumps
-    g.strokeStyle = C.red;
-    g.lineWidth = 2;
-    g.setLineDash([7, 5]);
+    // ideal waveform: thin dashed ink, with the jumps joined by a dotted rule
+    g.strokeStyle = C.ideal;
+    g.lineWidth = 1.4;
+    g.setLineDash([6, 4]);
     for (const ln of m.wave.lines) {
       g.beginPath();
       ln.forEach(([x, y], i) => (i ? g.lineTo(px(x), py(y)) : g.moveTo(px(x), py(y))));
       g.stroke();
     }
-    g.setLineDash([]);
-    g.globalAlpha = 0.35;
-    g.lineWidth = 1.5;
-    g.setLineDash([2, 3]);
+    g.lineWidth = 1;
+    g.globalAlpha = 0.45;
+    g.setLineDash([1, 3]);
     for (const j of m.wave.jumps) line(g, px(j.x), py(j.y0), px(j.x), py(j.y1));
     g.setLineDash([]);
     g.globalAlpha = 1;
 
-    // Fourier approximation with a soft glow
+    // Fourier approximation: plain solid line
     g.lineJoin = 'round';
-    g.strokeStyle = C.accent;
-    g.lineWidth = 2.6;
-    g.shadowColor = 'rgba(79, 209, 255, 0.6)';
-    g.shadowBlur = 10;
+    g.strokeStyle = C.approx;
+    g.lineWidth = 2;
     trace(g, m.approx, px, py);
     g.stroke();
-    g.shadowBlur = 0;
 
     // peak markers
     if (showPeak) {
       for (const i of [m.peakIdx, m.mirrorIdx]) {
         g.beginPath();
-        g.arc(px(xs[i]), py(m.approx[i]), 4, 0, 2 * PI);
-        g.fillStyle = C.canvas;
+        g.arc(px(xs[i]), py(m.approx[i]), 3.5, 0, 2 * PI);
+        g.fillStyle = C.plate;
         g.fill();
-        g.lineWidth = 2;
-        g.strokeStyle = C.amber;
+        g.lineWidth = 1.5;
+        g.strokeStyle = C.gibbs;
         g.stroke();
       }
     }
     g.restore();
 
-    const compact = w < 520;   // small screens: shorter legend, peak shown in the stat tile
+    const compact = w < 520;   // small screens: shorter legend; peak is in the readout
     if (showPeak && !compact) {
       g.font = FONT;
-      g.fillStyle = C.amber;
+      g.fillStyle = C.gibbs;
       g.textAlign = 'right';
       g.textBaseline = 'alphabetic';
       g.fillText(`Gibbs peak ${m.peak.toFixed(3)}`, L + pw - 8, py(m.peak) - 6);
@@ -345,29 +360,30 @@
 
     // legend
     const items = [
-      { label: compact ? `N = ${state.terms}` : `Fourier approximation (N = ${state.terms})`, color: C.accent, dash: [] },
-      { label: compact ? 'Ideal' : 'Ideal waveform', color: C.red, dash: [6, 4] },
+      { label: compact ? `N = ${state.terms}` : `Fourier approximation, N = ${state.terms}`, color: C.approx, dash: [], width: 2 },
+      { label: compact ? 'Ideal' : 'Ideal waveform', color: C.ideal, dash: [6, 4], width: 1.4 },
     ];
-    if (state.components) items.push({ label: compact ? 'Harmonics' : 'First harmonics', color: C.violet, dash: [] });
+    if (state.components) {
+      items.push({ label: compact ? 'Harmonics' : 'First harmonics', color: C.comp, dash: [], width: 1 });
+    }
 
-    g.font = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+    g.font = FONT;
     g.textAlign = 'left';
     g.textBaseline = 'middle';
-    const legendW = Math.max(...items.map((it) => g.measureText(it.label).width)) + 54;
-    g.fillStyle = 'rgba(7, 11, 26, 0.88)';
-    g.beginPath();
-    if (g.roundRect) g.roundRect(L + 6, T + 4, legendW, items.length * 18 + 10, 8);
-    else g.rect(L + 6, T + 4, legendW, items.length * 18 + 10);
-    g.fill();
+    const legendW = Math.max(...items.map((it) => g.measureText(it.label).width)) + 52;
+    g.globalAlpha = 0.92;
+    g.fillStyle = C.plate;
+    g.fillRect(L + 8, T + 6, legendW, items.length * 17 + 8);
+    g.globalAlpha = 1;
     items.forEach((it, i) => {
-      const Y = T + 14 + i * 18;
+      const Y = T + 18 + i * 17;
       g.strokeStyle = it.color;
-      g.lineWidth = 2.2;
+      g.lineWidth = it.width;
       g.setLineDash(it.dash);
-      line(g, L + 12, Y, L + 34, Y);
+      line(g, L + 16, Y, L + 38, Y);
       g.setLineDash([]);
-      g.fillStyle = C.muted;
-      g.fillText(it.label, L + 42, Y);
+      g.fillStyle = C.ink;
+      g.fillText(it.label, L + 46, Y);
     });
   }
 
@@ -377,7 +393,7 @@
 
   function drawSpectrum(m) {
     const { g, w, h } = fit(specCanvas);
-    const L = 44, R = 14, T = 14, B = 30;
+    const L = 58, R = 18, T = 14, B = 42;
     const pw = w - L - R;
     const ph = h - T - B;
     const wave = m.wave;
@@ -388,7 +404,7 @@
 
     g.lineWidth = 1;
     g.font = FONT;
-    g.fillStyle = C.dim;
+    g.fillStyle = C.muted;
     g.textAlign = 'right';
     g.textBaseline = 'middle';
     for (const a of [0, 0.5, 1]) {
@@ -402,51 +418,44 @@
     g.textBaseline = 'alphabetic';
     const ticks = [1];
     for (let n = 10; n <= domain; n += 10) ticks.push(n);
-    for (const n of ticks) g.fillText(String(n), cx(n), T + ph + 18);
-    g.textAlign = 'right';
-    g.fillText('n', w - 4, h - 6);
+    for (const n of ticks) g.fillText(String(n), cx(n), T + ph + 16);
 
-    // ghost dots: where the harmonics that aren't added yet will land
+    g.font = FONT_ITALIC;
+    g.fillText('harmonic n', L + pw / 2, h - 7);
+    g.save();
+    g.translate(15, T + ph / 2);
+    g.rotate(-PI / 2);
+    g.fillText('|cₙ|', 0, 0);
+    g.restore();
+
+    // dots: where the harmonics that aren't added yet will land
     g.fillStyle = C.dim;
-    g.globalAlpha = 0.45;
     for (let k = state.terms; k < MAX_TERMS; k++) {
       const n = wave.harmonic(k);
       g.beginPath();
-      g.arc(cx(n), py(Math.abs(wave.coeff(n))), 1.6, 0, 2 * PI);
+      g.arc(cx(n), py(Math.abs(wave.coeff(n))), 1.5, 0, 2 * PI);
       g.fill();
     }
-    g.globalAlpha = 1;
 
-    // bars
-    const grad = g.createLinearGradient(0, T, 0, T + ph);
-    grad.addColorStop(0, C.accent);
-    grad.addColorStop(1, 'rgba(79, 209, 255, 0.35)');
-    const bw = Math.max(2, Math.min(slot * 0.62, 22));
-
+    // bars: flat, solid; removed harmonics are drawn as outlines
+    const bw = Math.max(2, Math.min(slot * 0.6, 20));
     const index = new Map();
     for (const n of m.ns) {
       const amp = Math.abs(wave.coeff(n));
       const top = py(amp);
       const muted = state.off.has(n);
-      const hot = state.hovered === n;
       index.set(n, { cx: cx(n), top, amp, muted });
 
+      const x = cx(n) - bw / 2;
+      const bar = T + ph - top;
       if (muted) {
-        g.fillStyle = C.dim;
-        g.globalAlpha = 0.3;
-      } else if (hot) {
-        g.fillStyle = C.amber;
-        g.shadowColor = 'rgba(255, 209, 102, 0.6)';
-        g.shadowBlur = 10;
+        g.strokeStyle = C.dim;
+        g.lineWidth = 1;
+        g.strokeRect(x + 0.5, top + 0.5, Math.max(1, bw - 1), Math.max(1, bar - 1));
       } else {
-        g.fillStyle = grad;
+        g.fillStyle = state.hovered === n ? C.gibbs : C.approx;
+        g.fillRect(x, top, bw, bar);
       }
-      g.beginPath();
-      if (g.roundRect) g.roundRect(cx(n) - bw / 2, top, bw, T + ph - top, [3, 3, 0, 0]);
-      else g.rect(cx(n) - bw / 2, top, bw, T + ph - top);
-      g.fill();
-      g.shadowBlur = 0;
-      g.globalAlpha = 1;
     }
 
     specLayout = { L, pw, slot, index };
@@ -461,7 +470,7 @@
     const n = state.hovered;
     tooltip.hidden = false;
     tooltip.textContent =
-      `n = ${n}   |cₙ| = ${info.amp.toFixed(3)}   ${info.muted ? 'muted · click to restore' : 'click to mute'}`;
+      `n = ${n}   |cₙ| = ${info.amp.toFixed(3)}   ${info.muted ? 'removed · click to restore' : 'click to remove'}`;
     const half = tooltip.offsetWidth / 2;
     const x = Math.min(Math.max(info.cx, half + 4), specCanvas.clientWidth - half - 4);
     tooltip.style.left = `${x}px`;
@@ -494,16 +503,9 @@
     });
   }
 
-  function setRangeFill(input) {
-    const pct = ((input.value - input.min) / (input.max - input.min)) * 100;
-    input.style.setProperty('--pct', `${pct}%`);
-  }
-
   function syncUI(m) {
     $('terms-label').textContent = state.terms;
     $('speed-label').textContent = `${state.speed} terms/s`;
-    setRangeFill(termsSlider);
-    setRangeFill(speedSlider);
     syncChips(m.ns);
 
     const top = m.ns[m.ns.length - 1];
@@ -521,10 +523,15 @@
     }
 
     const muted = m.ns.length - m.active.length;
+    const removed = muted ? ` ${muted} harmonic${muted > 1 ? 's' : ''} removed.` : '';
+    $('caption-time').textContent =
+      `${m.wave.name} wave (dashed) and its ${state.terms}-term Fourier approximation (solid) over one period.${removed}`;
+    $('caption-spectrum').textContent =
+      `Amplitude |cₙ| of the ${m.ns.length} harmonics in the sum. Dots mark harmonics not yet added.`;
     plotCanvas.setAttribute(
       'aria-label',
       `${m.wave.name} wave (dashed) and its ${state.terms}-term Fourier approximation. ` +
-      `RMS error ${m.rms.toFixed(3)}${muted ? `, ${muted} harmonics muted` : ''}.`
+      `RMS error ${m.rms.toFixed(3)}${muted ? `, ${muted} harmonics removed` : ''}.`
     );
     specCanvas.setAttribute(
       'aria-label',
@@ -606,17 +613,17 @@
       head + plotCanvas.height + (withSpec ? gap + specCanvas.height : 0) + pad;
 
     const g = out.getContext('2d');
-    g.fillStyle = C.bg;
+    g.fillStyle = C.paper;
     g.fillRect(0, 0, out.width, out.height);
 
     g.textBaseline = 'alphabetic';
-    g.fillStyle = C.text;
-    g.font = `600 ${Math.round(18 * s)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    g.fillStyle = C.ink;
+    g.font = `600 ${Math.round(18 * s)}px ${SERIF}`;
     g.fillText(`Fourier series: ${m.wave.name.toLowerCase()} wave, N = ${state.terms}`, pad, pad + Math.round(14 * s));
     g.fillStyle = C.muted;
-    g.font = `${Math.round(12.5 * s)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-    const gibbs = m.overshoot === null ? '' : `   ·   Gibbs overshoot ${(m.overshoot * 100).toFixed(1)}% of jump`;
-    g.fillText(`RMS error ${m.rms.toFixed(3)}   ·   peak ${m.peak.toFixed(3)}${gibbs}`, pad, pad + Math.round(36 * s));
+    g.font = `${Math.round(13 * s)}px ${SERIF}`;
+    const gibbs = m.overshoot === null ? '' : `  ·  Gibbs overshoot ${(m.overshoot * 100).toFixed(1)}% of jump`;
+    g.fillText(`RMS error ${m.rms.toFixed(3)}  ·  peak ${m.peak.toFixed(3)}${gibbs}`, pad, pad + Math.round(36 * s));
 
     g.drawImage(plotCanvas, pad, head);
     if (withSpec) g.drawImage(specCanvas, pad, head + plotCanvas.height + gap);
@@ -673,7 +680,7 @@
     scheduleRender();
   });
 
-  // spectrum: hover to inspect, click to mute
+  // spectrum: hover to inspect, click to remove
   function harmonicAt(e) {
     if (!specLayout) return null;
     const mx = e.clientX - specCanvas.getBoundingClientRect().left;

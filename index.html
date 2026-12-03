@@ -4,164 +4,129 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Interactive Fourier series visualizer: build square, sawtooth and triangle waves from sine harmonics and watch the Gibbs phenomenon appear." />
-  <meta name="theme-color" content="#060914" />
+  <meta name="theme-color" content="#faf9f5" />
   <title>Fourier Series Visualizer</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1020'/%3E%3Cpath d='M4 16C8 4 12 4 16 16S24 28 28 16' fill='none' stroke='%234fd1ff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23faf9f5'/%3E%3Cpath d='M3 16C7 4 11 4 16 16S25 28 29 16' fill='none' stroke='%231f4e8c' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="style.css" />
 
-  <!-- MathJax renders the LaTeX in the explanations -->
+  <!-- MathJax typesets the equations in the text -->
   <script id="MathJax-script" async
           src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
   <script src="script.js" defer></script>
 </head>
 
 <body>
-  <div class="wrap">
+  <div class="page">
 
-    <!-- ===================== HERO ===================== -->
-    <header class="hero">
-      <a class="back" href="https://sef1002.github.io/yousef-EM-portfolio/">
-        <span aria-hidden="true">←</span> Back to Electromagnetics Portfolio
-      </a>
-      <p class="eyebrow">Signals &amp; Systems · Interactive</p>
-      <h1>Fourier Series Visualizer</h1>
-      <p class="lede">
-        Build a waveform out of sine waves. Add terms, mute harmonics, and watch
-        the time domain and the frequency domain change together.
+    <header class="masthead">
+      <p class="crumb">
+        <a href="https://sef1002.github.io/yousef-EM-portfolio/">← Electromagnetics portfolio</a>
       </p>
+      <h1>Fourier Series Visualizer</h1>
+      <p class="dek">
+        Building periodic waveforms from sine waves, and what happens when the
+        sum is cut short.
+      </p>
+      <p class="byline">Yousef Fayad · 2025</p>
     </header>
 
-    <noscript>This visualizer needs JavaScript to draw the plots.</noscript>
+    <noscript>This visualizer needs JavaScript to draw the figures.</noscript>
 
-    <!-- ===================== VISUALIZER ===================== -->
     <main>
-      <div class="lab">
 
-        <!-- ---------- CONTROLS ---------- -->
-        <aside class="panel sidebar" aria-label="Controls">
+      <!-- ============ FIGURE 1: TIME DOMAIN ============ -->
+      <figure class="figure">
+        <canvas id="plot" role="img" aria-label="Waveform plot"></canvas>
+        <figcaption>
+          <strong>Figure 1.</strong>
+          <span id="caption-time">Square wave and its Fourier approximation over one period.</span>
+        </figcaption>
+      </figure>
 
-          <fieldset class="field">
-            <legend class="field-head">Waveform</legend>
-            <div class="segmented">
-              <div class="opt">
-                <input type="radio" name="waveform" id="wf-square" value="square" checked />
-                <label for="wf-square">
-                  <svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 12H12V4H23" /></svg>
-                  Square
-                </label>
-              </div>
-              <div class="opt">
-                <input type="radio" name="waveform" id="wf-sawtooth" value="sawtooth" />
-                <label for="wf-sawtooth">
-                  <svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 8L12 2.5M12 13.5L23 8" /></svg>
-                  Sawtooth
-                </label>
-              </div>
-              <div class="opt">
-                <input type="radio" name="waveform" id="wf-triangle" value="triangle" />
-                <label for="wf-triangle">
-                  <svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 8L6.5 13.5L12 8L17.5 2.5L23 8" /></svg>
-                  Triangle
-                </label>
-              </div>
-            </div>
-          </fieldset>
+      <!-- ============ CONTROLS ============ -->
+      <form class="controls" onsubmit="return false" aria-label="Controls">
 
-          <div class="field">
-            <label class="field-head" for="terms-slider">
-              Terms (N) <output id="terms-label" for="terms-slider">5</output>
-            </label>
+        <fieldset class="ctl">
+          <legend class="name">Waveform</legend>
+          <label class="row"><input type="radio" name="waveform" value="square" checked /> Square</label>
+          <label class="row"><input type="radio" name="waveform" value="sawtooth" /> Sawtooth</label>
+          <label class="row"><input type="radio" name="waveform" value="triangle" /> Triangle</label>
+        </fieldset>
+
+        <div class="ctl stack">
+          <div>
+            <label class="name" for="terms-slider">Terms, N <output id="terms-label" for="terms-slider">5</output></label>
             <input id="terms-slider" type="range" min="1" max="50" value="5" />
           </div>
-
-          <div class="field">
-            <label class="field-head" for="speed-slider">
-              Play speed <output id="speed-label" for="speed-slider">7 terms/s</output>
-            </label>
+          <div>
+            <label class="name" for="speed-slider">Play speed <output id="speed-label" for="speed-slider">7 terms/s</output></label>
             <input id="speed-slider" type="range" min="1" max="20" value="7" />
           </div>
+        </div>
 
-          <div class="switches">
-            <label class="switch">
-              Show spectrum
-              <input type="checkbox" id="spectrum-toggle" checked />
-              <span class="track" aria-hidden="true"></span>
-            </label>
-            <label class="switch">
-              Show first harmonics
-              <input type="checkbox" id="components-toggle" />
-              <span class="track" aria-hidden="true"></span>
-            </label>
-          </div>
+        <fieldset class="ctl">
+          <legend class="name">Display</legend>
+          <label class="row"><input type="checkbox" id="spectrum-toggle" checked /> Show spectrum</label>
+          <label class="row"><input type="checkbox" id="components-toggle" /> Show first harmonics</label>
+        </fieldset>
 
-          <div class="btn-row">
-            <button id="play-button" class="btn primary" type="button">
-              <span aria-hidden="true" id="play-icon">▶</span>
-              <span id="play-text">Play</span>
-            </button>
-            <button id="download-btn" class="btn" type="button">Save PNG</button>
-          </div>
+        <div class="ctl buttons">
+          <button id="play-button" class="btn primary" type="button">
+            <span id="play-icon" aria-hidden="true">▶</span>
+            <span id="play-text">Play</span>
+          </button>
+          <button id="download-btn" class="btn" type="button">Save figure (PNG)</button>
+        </div>
+      </form>
 
-          <div class="field">
-            <div class="chips-head">
-              <span class="field-head" id="harmonics-title">Harmonics</span>
-              <button id="reset-harmonics" class="btn small" type="button">Unmute all</button>
-            </div>
-            <div id="harmonic-chips" class="chips" role="group" aria-labelledby="harmonics-title"></div>
-            <p class="hint">Click a harmonic (or a bar in the spectrum) to mute it.</p>
-          </div>
-        </aside>
+      <!-- ============ HARMONIC SWITCHES ============ -->
+      <div class="harmonics">
+        <div class="harmonics-head">
+          <span class="name" id="harmonics-title">Harmonics included</span>
+          <button id="reset-harmonics" class="btn link" type="button">Restore all</button>
+        </div>
+        <div id="harmonic-chips" class="chips" role="group" aria-labelledby="harmonics-title"></div>
+        <p class="hint">Click a harmonic, or a bar in Figure 2, to remove it from the sum.</p>
+      </div>
 
-        <!-- ---------- CHARTS ---------- -->
-        <div class="stage">
-
-          <section class="panel chart" aria-label="Time domain">
-            <div class="chart-head">
-              <h2>Time domain</h2>
-              <span>one period, x ∈ [−π, π]</span>
-            </div>
-            <canvas id="plot" role="img" aria-label="Waveform plot"></canvas>
-          </section>
-
-          <div class="stats" aria-live="polite">
-            <div class="stat">
-              <div class="k">Terms</div>
-              <div class="v" id="stat-terms">5</div>
-              <div class="s" id="stat-terms-sub">highest harmonic n = 9</div>
-            </div>
-            <div class="stat">
-              <div class="k">RMS error</div>
-              <div class="v" id="stat-rms">0.000</div>
-              <div class="s">vs. ideal waveform</div>
-            </div>
-            <div class="stat">
-              <div class="k">Peak |f<sub>N</sub>|</div>
-              <div class="v" id="stat-peak">0.000</div>
-              <div class="s">ideal peak = 1</div>
-            </div>
-            <div class="stat gibbs">
-              <div class="k">Gibbs overshoot</div>
-              <div class="v" id="stat-gibbs">0.0%</div>
-              <div class="s" id="stat-gibbs-sub">of jump · limit 8.95%</div>
-            </div>
-          </div>
-
-          <section class="panel chart" id="spectrum-card" aria-label="Frequency domain">
-            <div class="chart-head">
-              <h2>Frequency domain</h2>
-              <span>amplitude |c<sub>n</sub>| of each harmonic</span>
-            </div>
-            <div class="spectrum-wrap">
-              <canvas id="spectrum" role="img" aria-label="Harmonic amplitude spectrum"></canvas>
-              <div id="spectrum-tooltip" class="tooltip" hidden></div>
-            </div>
-          </section>
-
+      <!-- ============ READOUT ============ -->
+      <div class="readout" aria-live="polite">
+        <div class="stat">
+          <div class="k">Terms</div>
+          <div class="v" id="stat-terms">5</div>
+          <div class="s" id="stat-terms-sub">highest harmonic n = 9</div>
+        </div>
+        <div class="stat">
+          <div class="k">RMS error</div>
+          <div class="v" id="stat-rms">0.000</div>
+          <div class="s">against the ideal waveform</div>
+        </div>
+        <div class="stat">
+          <div class="k">Peak |f<sub>N</sub>|</div>
+          <div class="v" id="stat-peak">0.000</div>
+          <div class="s">ideal peak = 1</div>
+        </div>
+        <div class="stat gibbs">
+          <div class="k">Gibbs overshoot</div>
+          <div class="v" id="stat-gibbs">0.0%</div>
+          <div class="s" id="stat-gibbs-sub">of jump · limit 8.95%</div>
         </div>
       </div>
+
+      <!-- ============ FIGURE 2: SPECTRUM ============ -->
+      <figure class="figure" id="spectrum-card">
+        <div class="spectrum-wrap">
+          <canvas id="spectrum" role="img" aria-label="Harmonic amplitude spectrum"></canvas>
+          <div id="spectrum-tooltip" class="tooltip" hidden></div>
+        </div>
+        <figcaption>
+          <strong>Figure 2.</strong>
+          <span id="caption-spectrum">Amplitude of each harmonic. Dots mark harmonics not yet added.</span>
+        </figcaption>
+      </figure>
     </main>
 
-    <!-- ===================== EXPLANATIONS ===================== -->
+    <!-- ===================== TEXT ===================== -->
     <article class="article">
 
       <section id="about-project">
@@ -182,19 +147,20 @@
       </section>
 
       <section id="summary">
-        <h2>What this visualizer shows</h2>
+        <h2>What the figures show</h2>
         <p>
-          This tool shows how a Fourier series rebuilds a periodic signal from a
-          sum of sinusoids. The <strong style="color: var(--accent)">cyan curve</strong>
-          is the <strong>Fourier approximation</strong> using \(N\) terms and the
-          <strong style="color: var(--red)">red dashed curve</strong> is the
-          <strong>ideal target waveform</strong>. Increasing \(N\) improves the match
-          away from discontinuities and reveals the Gibbs overshoot near jump points.
+          Figure 1 shows how a Fourier series rebuilds a periodic signal from a
+          sum of sinusoids. The <span class="c-approx">blue curve</span> is the
+          Fourier approximation using \(N\) terms and the <strong>dashed
+          curve</strong> is the ideal target waveform. Increasing \(N\) improves
+          the match away from discontinuities and reveals the Gibbs overshoot near
+          jump points.
         </p>
         <p>
-          Below the plot, the stat tiles track the RMS error against the ideal
-          waveform and the size of the Gibbs overshoot as a fraction of the jump,
-          so the convergence is measured, not just visible.
+          Figure 2 shows the amplitude of each harmonic in the sum. The readout
+          between the figures tracks the RMS error against the ideal waveform and
+          the size of the Gibbs overshoot as a fraction of the jump, so the
+          convergence is measured as well as visible.
         </p>
       </section>
 
@@ -215,21 +181,21 @@
 
         <ul class="formulas">
           <li>
-            <strong>Square wave</strong> (odd harmonics)
+            <strong>Square wave (odd harmonics)</strong>
             \[
               f_N(x) = \frac{4}{\pi}
               \sum_{k=0}^{N-1} \frac{1}{2k+1}\sin\big((2k+1)x\big)
             \]
           </li>
           <li>
-            <strong>Sawtooth wave</strong> (all harmonics)
+            <strong>Sawtooth wave (all harmonics)</strong>
             \[
               f_N(x) = -\frac{2}{\pi}
               \sum_{n=1}^{N} \frac{1}{n}\sin(nx)
             \]
           </li>
           <li>
-            <strong>Triangle wave</strong> (odd harmonics, faster decay)
+            <strong>Triangle wave (odd harmonics, faster decay)</strong>
             \[
               f_N(x) = \frac{8}{\pi^2}
               \sum_{k=0}^{N-1} \frac{(-1)^k}{(2k+1)^2}\sin\big((2k+1)x\big)
@@ -249,7 +215,7 @@
 
       <section id="math-deep">
         <details>
-          <summary>Deeper look: convergence and the Gibbs phenomenon</summary>
+          <summary>Convergence and the Gibbs phenomenon, in more detail</summary>
 
           <p>
             Let \(S_N(x)\) be the \(N\)-term partial sum of the Fourier series of a
@@ -286,13 +252,13 @@
             \(0.18\) above the high level and below the low level. As \(N\) grows,
             the oscillatory region shrinks toward the discontinuity, but the
             overshoot height does not vanish. This is the Gibbs phenomenon, and the
-            amber tile under the plot lets you watch it settle toward its limit.
+            red readout lets you watch it settle toward its limit.
           </p>
         </details>
       </section>
 
       <section id="harmonics-explainer">
-        <h2>Understanding harmonics and what they contribute</h2>
+        <h2>Harmonics and what they contribute</h2>
         <p>
           Every periodic signal can be decomposed into harmonic components&mdash;sine
           waves whose frequencies are integer multiples of the fundamental. The
@@ -309,12 +275,11 @@
           frequency.
         </p>
         <p>
-          The harmonic controls make this decomposition tangible. Muting a harmonic
-          is equivalent to filtering out that frequency. Removing low harmonics
-          destroys the overall structure, while removing higher harmonics smooths
-          the waveform without changing its gross shape. This mirrors real
-          engineering ideas like bandwidth limits, filtering, compression, and the
-          cost of keeping high-frequency content in a signal.
+          Removing a harmonic is equivalent to filtering out that frequency.
+          Removing low harmonics destroys the overall structure, while removing
+          higher harmonics smooths the waveform without changing its gross shape.
+          This mirrors real engineering ideas like bandwidth limits, filtering,
+          compression, and the cost of keeping high-frequency content in a signal.
         </p>
       </section>
 
@@ -331,14 +296,14 @@
           harmonics, which is why the square and sawtooth waves have slowly
           decaying \(1/n\) coefficients and wide spectra. Smoother signals like the
           triangle wave have faster \(1/n^2\) decay and behave more like
-          band-limited signals. The faint dots in the spectrum show where the
-          not-yet-added harmonics will land, so you can compare the two decay rates
-          even at \(N = 1\).
+          band-limited signals. The dots in Figure 2 show where the not-yet-added
+          harmonics will land, so the two decay rates can be compared even at
+          \(N = 1\).
         </p>
         <p>
-          Changing the number of terms or muting individual harmonics immediately
-          changes both the waveform and its spectrum, which makes the connection
-          between time and frequency concrete.
+          Changing the number of terms or removing individual harmonics changes
+          both figures at once, which makes the connection between time and
+          frequency concrete.
         </p>
       </section>
 
@@ -365,8 +330,8 @@
       </section>
 
       <section id="real-world">
-        <h2>Real-world examples of Fourier ideas</h2>
-        <ul class="cards">
+        <h2>Real-world examples</h2>
+        <ul class="plain">
           <li>
             <strong>Digital signals and clocks</strong>
             Square-like digital waveforms contain many harmonics, which can radiate
@@ -422,7 +387,7 @@
     </article>
 
     <footer>
-      <p>Created by Yousef Fayad • 2025</p>
+      <p>Created by Yousef Fayad · 2025</p>
     </footer>
 
   </div>
